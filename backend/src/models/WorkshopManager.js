@@ -40,7 +40,9 @@ const updateAllWorkshopInactive = () => {
 
 const deleteWorkshop = (id) => {
   const SQL = "DELETE FROM workshop WHERE id = ?";
-  return db.query(SQL, [id]);
+  return db.withoutForeignKeyChecks((connection) =>
+    connection.query(SQL, [id])
+  );
 };
 
 module.exports = {

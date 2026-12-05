@@ -5,6 +5,8 @@ const router = express.Router();
 const multer = require("multer");
 const fs = require("fs");
 
+const db = require("./models/index");
+
 const upload = multer({ dest: "./public/assets/wines" });
 
 const userControllers = require("./controllers/userControllers");
@@ -21,15 +23,23 @@ const glossaryControllers = require("./controllers/glossaryControllers");
 const tastingControllers = require("./controllers/tastingControllers");
 const wineWorkshopControllers = require("./controllers/wineWorkshopControllers");
 const recipeWineControllers = require("./controllers/recipeWineControllers");
-const {
-  foreignKeyOFF,
-  foreignKeyON,
-} = require("./middlewares/ForeignKeyMiddleware");
 
 // Test route
 
 router.get("/api", (req, res) => {
   res.send("hello world");
+});
+
+// Healthcheck : répond 200 seulement si la base répond aussi
+
+router.get("/api/health", async (req, res) => {
+  try {
+    await db.query("SELECT 1");
+    res.status(200).json({ status: "ok" });
+  } catch (err) {
+    console.error(`healthcheck failed: ${err.message}`);
+    res.status(503).json({ status: "db_unavailable" });
+  }
 });
 
 // Gestion login/logout des utilisateurs (admin et user)
@@ -50,12 +60,7 @@ router.get("/api/users/:id", userControllers.getOneUser);
 router.put("/api/users/:id", hashPassword, userControllers.putOneUser);
 router.put("/api/users/password/:id", hashPassword, userControllers.updatePwd);
 router.put("/api/users/admin/:id", userControllers.adminStatus);
-router.delete(
-  "/api/users/:id",
-  foreignKeyOFF,
-  userControllers.deleteOneUser,
-  foreignKeyON
-);
+router.delete("/api/users/:id", userControllers.deleteOneUser);
 
 // Gestion ateliers
 
@@ -67,12 +72,7 @@ router.put(
   workshopControllers.putAllWorkshopInactive
 );
 router.put("/api/workshops/:id", workshopControllers.putOneWorkshop);
-router.delete(
-  "/api/workshops/:id",
-  foreignKeyOFF,
-  workshopControllers.deleteOneWorkshop,
-  foreignKeyON
-);
+router.delete("/api/workshops/:id", workshopControllers.deleteOneWorkshop);
 
 // Gestion recette par vin
 
@@ -122,13 +122,22 @@ router.post("/api/wines", wineControllers.postWine);
 router.delete("/api/wines/:id", wineControllers.deleteWine);
 router.put("/api/wines/:id", wineControllers.putWine);
 router.post("/api/wines/upload", upload.single("wineimg"), (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ message: "Aucun fichier reçu" });
+    return;
+  }
+
   const { originalname, path } = req.file;
 
+  // Un "throw" dans ce callback arrêtait tout le process Node.
   fs.rename(path, `./public/assets/wines/${originalname}`, (err) => {
-    if (err) throw err;
+    if (err) {
+      console.error(err);
+      res.status(500).json({ message: "Échec de l'enregistrement du fichier" });
+    } else {
+      res.json({ message: `file uploaded` });
+    }
   });
-
-  res.json({ message: `file uploaded` });
 });
 
 // Gestion du lexique

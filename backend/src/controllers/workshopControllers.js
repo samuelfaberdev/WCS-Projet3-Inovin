@@ -78,18 +78,19 @@ const putAllWorkshopInactive = (req, res) => {
     });
 };
 
-const deleteOneWorkshop = async (req, res, next) => {
+const deleteOneWorkshop = async (req, res) => {
   const { id } = req.params;
   try {
     const erase = await workshopManager.deleteWorkshop(id);
     if (erase[0].affectedRows === 1) {
-      next();
+      res.status(200).json({ message: "La cible a bien été supprimée" });
     } else {
       res.status(404).json({
         message: `Désolé, il y a eu un problème lors de la suppression de l'atelier`,
       });
     }
   } catch (err) {
+    console.error(err);
     res.status(500).json({ message: "Désolé, le serveur est en panne" });
   }
 };

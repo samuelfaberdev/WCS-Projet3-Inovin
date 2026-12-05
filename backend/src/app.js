@@ -56,6 +56,17 @@ if (fs.existsSync(reactIndexFile)) {
   });
 }
 
+// error handler : une erreur levée dans une route renvoie un 500
+// au lieu de remonter jusqu'au process
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (!res.headersSent) {
+    res.status(500).json({ message: "Désolé, le serveur est en panne" });
+  }
+});
+
 // ready to export
 
 module.exports = app;

@@ -55,7 +55,9 @@ const updateAdmin = (user) => {
 
 const deleteUser = (id) => {
   const SQL = "DELETE FROM user WHERE id = ?";
-  return db.query(SQL, [id]);
+  return db.withoutForeignKeyChecks((connection) =>
+    connection.query(SQL, [id])
+  );
 };
 
 module.exports = {

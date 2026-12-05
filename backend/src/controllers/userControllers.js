@@ -112,12 +112,12 @@ const adminStatus = (req, res) => {
     });
 };
 
-const deleteOneUser = async (req, res, next) => {
+const deleteOneUser = async (req, res) => {
   const { id } = req.params;
   try {
     const erase = await userManager.deleteUser(id);
     if (erase[0].affectedRows === 1) {
-      next();
+      res.status(200).json({ message: "La cible a bien été supprimée" });
     } else {
       res.status(404).json({
         message: `Désolé, il y a eu un problème lors de la suppression de ${erase.firstname}`,
